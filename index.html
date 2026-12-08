@@ -294,21 +294,43 @@ return result;
 }
 /** ---------- Render ---------- **/
 function render(){
-  // Rounds table (render in entry order; could sort if desired)
-  const tbody = document.querySelector("#scoresTable tbody");
-  const rows = [];
-  for (const s of scores){
-    rows.push(
-`<tr>
+  // Rounds table - show only last 5 rounds per player
+const tbody = document.querySelector("#scoresTable tbody");
+
+const recentRounds = [];
+
+// Group by player
+const byPlayer = {};
+
+for (const s of scores) {
+  if (!byPlayer[s.playerKey]) byPlayer[s.playerKey] = [];
+  byPlayer[s.playerKey].push(s);
+}
+
+// Take newest 5 rounds for each player
+Object.values(byPlayer).forEach(playerRounds => {
+  recentRounds.push(
+    ...playerRounds
+      .sort((a,b) => b.date.localeCompare(a.date))
+      .slice(0,5)
+  );
+});
+
+// Sort all displayed rounds by date descending
+recentRounds.sort((a,b) => b.date.localeCompare(a.date));
+
+tbody.innerHTML = recentRounds.map(s => `
+<tr>
   <td>${fmtName(s.playerKey)}</td>
   <td>${fmtDate(s.date)}</td>
   <td>${s.points}</td>
-  <td><button class="deleteBtn" onclick="deleteScore('${s.id}')">Delete</button></td>
-</tr>`
-    );
-  }
-  tbody.innerHTML = rows.join("");
-
+  <td>
+    <button class="deleteBtn" onclick="deleteScore('${s.id}')">
+      Delete
+    </button>
+  </td>
+</tr>
+`).join("");
   // Leaderboard
   const stats = computeAverages();
   const board = Object.keys(stats)
